@@ -1,7 +1,11 @@
 # Source and downloaded datasets
-/data/
-/original/
-/*.xlsx
+#/data/
+original/0 elupaik.doc
+original/0_elupaik.*
+original/epk2T.*
+original/natura_elupaikPolygon.*
+#/*.xlsx
 
 # Generated intermediate datasets and model outputs
-/working/
+#/working/
+/working/natura_habitatsPolygon_forests.gpkg

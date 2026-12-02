@@ -2,91 +2,115 @@
 
 **Input datasets**
 
-detailed\_monitoring\_plots\_2017\_2026\_est.csv – already filtered dataset queried and exported from this [link](https://kese.envir.ee/parameterValue1?parameter=N100003633&parameter=N100003427&parameter=N100005797&parameter=N100005419&parameter=N100005416&status=VALID&status=VERIFIED&status=EXCEPT&validFrom=Tue%20Jan%2001%202019%2000:00:00%20GMT%200200%20\(Ida-Euroopa%20standardaeg\)&validTo=Wed%20Oct%2014%202026%2000:00:00%20GMT%200300%20\(Ida-Euroopa%20suveaeg\)&program=PR0032) 7723 kb
+detailed_monitoring_plots_2017_2026_est.csv – already filtered dataset queried and exported from this [link](https://kese.envir.ee/parameterValue1?parameter=N100003633&parameter=N100003427&parameter=N100005797&parameter=N100005419&parameter=N100005416&status=VALID&status=VERIFIED&status=EXCEPT&validFrom=Tue%20Jan%2001%202019%2000:00:00%20GMT%200200%20\(Ida-Euroopa%20standardaeg\)&validTo=Wed%20Oct%2014%202026%2000:00:00%20GMT%200300%20\(Ida-Euroopa%20suveaeg\)&program=PR0032) 7723 kb
 
 10 Sentinel-2 indices (NDVI, EVI, LAI, SAVI, FVC, GNDVI, NDWI, BSI, NDMI and alpha diversity) and one Sentinel-1 index (RVI) extracted from public catalogue https://metadata.geokuup.ee/stac/web/browse/catalog/estonia
 
-**1\. Data preparation (data\_preparation\_1.ipynb)**
+**1\. Data preparation (data_preparation_1.ipynb)**
 
 Forest habitat monitoring data from 2017–2026 were processed to create a spatial reference dataset. Steps:
 
-1.  Selected monitoring plots with a 20 m observation radius and transformed indicator records into one row per plot.
-2.  Corrected coordinates, excluded conflicting habitat labels, and retained the latest observation at duplicate locations.
-3.  Extracted Natura 2000 forest habitat codes and created 20 m radius circular polygons (EPSG:3301).
-4.  Prepared and combined Natura 2000 inventory polygon datasets for potential future use. Only monitoring plots were selected for the initial model.
-5.  Retained observations from 1 June 2017 onward and assigned each plot a corresponding remote sensing year to be used. For observations in January–August, the previous year's summer imagery was selected (except 2017 for which 2016 remote sensing data was not available). Observations from September 2025 onward until november 2026 were assigned 2025 imagery.
-6.  Exported the prepared monitoring plots and relevant map-sheet selections as GeoPackage files.
+1. Selected monitoring plots and transformed indicator records into one row per plot.
+2. Corrected coordinates, excluded conflicting habitat labels, and retained the latest observation at duplicate locations.
+3.  Extracted Natura 2000 forest habitat codes and created 20 m radius circular polygons (coordinate system is EPSG:3301).
+4.  Prepared and combined Natura 2000 inventory polygon datasets for potential future use. Only monitoring plots were used for the initial model.
+5.  Retained observations from 1st June 2017 onward and assigned each plot a corresponding remote sensing year to be used. For observations in January–August, the previous year's summer imagery was selected (except for 2017 for which 2016 remote sensing data was not available, 2017 was used). Observations from September 2025 onward until november 2026 were assigned 2025 imagery because there is no 2026 data in Geokuup.
+6.  Exported the prepared monitoring plots as GeoPackage files.
 
-**2\. Raster data extraction (raster\_data\_extraction\_2.ipynb)**
+**2\. Raster data extraction (raster_data_extraction_2.ipynb)**
 
-Remote sensing variables were extracted from the University of Tartu's geokuup.ee cloud-optimized GeoTIFF datasets.
+Remote sensing variables were extracted from the University of Tartu's geokuup.ee where links to cloud-optimized GeoTIFF datasets are available.
 
 1.  Selected 10 Sentinel-2 indices (NDVI, EVI, LAI, SAVI, FVC, GNDVI, NDWI, BSI, NDMI and alpha diversity) and one Sentinel-1 index (RVI).
-2.  Used summer (June–August) raster products corresponding to each plot's assigned remote sensing year.
-3.  Extracted raster pixels intersecting each 20 m monitoring plot using Rasterio, including boundary-touching pixels (all\_touched=True).
+2. Used aggregated summer (June–August) raster products corresponding to each plot's assigned remote sensing year.
+3.  Extracted raster pixels intersecting each 20 m radius monitoring plot using Rasterio, including boundary-touching pixels.
 4.  Excluded NoData and non-finite values, and multiplied valid pixel values by 0.001 to restore the original scale.
 5.  Calculated the mean, median and number of valid pixels separately for each index and monitoring plot.
-6.  Summarized missing values and pixel counts, then exported the resulting spatial dataset with remote sensing predictors to GeoPackage.
+6.  Summarized missing values and pixel counts, then exported the resulting spatial dataset with remote sensing predictors to GeoPackage format.
 
-**3\. Spatial train-test split (data\_preparation\_3.ipynb)**
+**3\. Spatial train-test split (data_preparation_3.ipynb)**
 
 The script prepares forest habitat monitoring plots for machine learning by dividing observations into training and test sets.
 
-1.  Load monitoring plots containing Sentinel-1 and Sentinel-2 indices and Natura 2000 habitat inventory polygons. Select 10 forest habitat types from the inventory dataset.
-2.  Join monitoring plots with intersecting Natura inventory polygons, retaining polygon identifiers, habitat types and inventory dates. Where multiple inventory polygons intersect a plot, retain the polygon with the most recent inventory date.
-3.  Cluster monitoring plot centroids using DBSCAN with a 1 km distance threshold. Merge clusters connected through the same Natura inventory polygon to prevent observations associated with one polygon from being divided between training and test datasets.
-4.  Generate 3,000 candidate group-based splits (AI suggestion, could be analysed further) using GroupShuffleSplit, targeting approximately 80% training and 20% test observations. Select the split that minimizes deviations from the target test proportion and differences in habitat type and remote sensing year distributions between datasets.
-5.  Compare habitat type and remote sensing year distributions across training and test datasets. Verify that no spatial group or matched Natura inventory polygon occurs in both datasets.
-6.  Export monitoring plot polygons with their original attributes, inventory information, spatial group identifiers and train/test labels to GeoPackage. Create an additional centroid layer and visualize the spatial distribution of training and test observations across Estonia.
+1. Monitoring plots containing Sentinel-1 and Sentinel-2 indices and Natura 2000 habitat inventory polygons were read in. Selected 10 forest habitat types from the inventory dataset for further analysis.
+2.  Joined monitoring plots with intersecting Natura inventory polygons, retaining polygon identifiers, habitat types and inventory dates. Where multiple inventory polygons intersected a plot, retained the polygon with the most recent inventory date.
+3.  Clustered monitoring plot centroids using DBSCAN with a 1 km distance threshold. Merged clusters connected through the same Natura inventory polygon to prevent observations associated with one polygon from being divided between training and test datasets.
+4.  Generated 3,000 candidate group-based splits (AI suggestion, could be analysed further), targeting approximately 80% training and 20% test observations. Selected the split that minimized deviations from the target test proportion and differences in habitat type and remote sensing year distributions between datasets while also considering overall proportions of these habitats.
+5.  Compared habitat type and remote sensing year distributions across training and test datasets. Verified that no spatial group or matched Natura inventory polygon occured in both datasets.
+6.  Exported monitoring plot polygons with their original attributes, inventory information, spatial group identifiers and train/test labels to GeoPackage. Created an additional centroid layer and visualized the spatial distribution of training and test observations across Estonia.
 
-Limitations are as follows: The 1 km clustering threshold has not been empirically validated against spatial autocorrelation. Class proportions are balanced approximately rather than guaranteed, and rare habitat types may have too few test observations for reliable class-specific accuracy assessment.
+Limitations: The 1 km clustering threshold has not been empirically validated against spatial autocorrelation. Class proportions are balanced approximately rather than guaranteed, and rare habitat types may have too few test observations for reliable class-specific accuracy assessment.
 
-**4\. Random Forest habitat-type model (random\_forest\_model\_4.ipynb)**
+**3b Spatial cross-validation fold preparation (data_preparation_3b.ipynb)**
 
-The model predicts monitoring-plot `habitat_code` for the ten forest habitat classes from the mean and median Sentinel index values extracted for each plot. Unlabeled observations and the `0` (“0 elupaigatüüp”) label are excluded. It uses the spatial train/test labels created in step 3 rather than making a new random split. Missing predictor values are median-imputed within a scikit-learn pipeline, so imputation is fitted on training data only. The Random Forest uses balanced class weights to account for uneven class frequencies. Test accuracy, balanced accuracy, macro F1, per-class results, and a confusion matrix are reported. The fitted pipeline and held-out predictions are saved under `working/`.
+The script prepares spatially separated and balanced cross-validation folds within the existing training dataset while preserving the test dataset as is.
 
-No whole-raster min-max normalization is applied: the extraction notebook already converts the stored integer index values using the catalog scale factor. The model's performance should be treated as an initial baseline, especially for rare habitat classes.
+1. Loaded monitoring plots containing Sentinel-1 and Sentinel-2 indices and existing train/test labels. Selected only training observations, leaving the test dataset unchanged.
+2. Generated 3,000 (AI offered criteria, could be analyzed further) candidate four-fold splits using StratifiedGroupKFold, preserving the original spatial groups (group_id). Selected the most balanced valid split, requiring at least 11 observations (minimum observed class in test set. Could be tested further) of each habitat class per fold.
+3. Examined fold sizes and distributions of habitat types and remote sensing years. Identified large spatial groups causing imbalances in fold sizes.
+4. Identified groups for subdivision based on concentrations of observations creating large clusters compared to fold size. Applied DBSCAN with progressively smaller distance thresholds (1,000–500 m), while keeping observations belonging to the same Natura inventory polygon together.
+5. Improved the distribution of observations, habitat classes and remote sensing years by randomly moving or swapping entire groups between folds. Tested up to 10,000 iterations (AI offered criteria, could be analyzed further) per distance threshold, minimizing relative differences while maintaining at least 11 observations per habitat class.
+6. Selected the largest distance threshold satisfying the balancing criteria (maximum 10% deviation in fold size and 25% in habitat class and year counts - these are AI suggested thresholds, could be analyzed further). The selected threshold was 500 m, producing 660 spatial groups and four nearly equal folds (310, 309, 309 and 309 observations). Verified that no observations within 500 m belong to different folds, inventory polygons remained intact, and the original test dataset was kept unchanged.
+7. Exported the updated monitoring dataset with cross-validation fold assignments (cv_fold) to GeoPackage. Exported an additional centroid layer for spatial visualization.
 
-**Appendix 1.Different tests tried, but not used in the analysis**
+Limitations: Spatial autocorrelation was not analyzed thoroughly meaning it can still be present in the model. Ideally spatial autocorrelation effect distance should be measured on feature data, but it was not done here. The parameters chosen in current method are not ecologically validated distances.
+
+**4\. Random Forest habitat type model cross-validation and running the best model (random_forest_model_4_vrs2.ipynb)**
+
+The script developed, optimised and evaluated Random Forest classification models to predict Natura 2000 forest habitat types using Sentinel-1 and Sentinel-2 remote sensing indices.
+
+1.  1553 monitoring plots containing 11 remote sensing indices, represented by mean and median values (22 predictors) were read in. Previously established spatial training, validation and test subsets were retained.
+2. Random Forest models were trained and validated under two scenarios: including the non-habitat class (with_0 - 11 classes) and excluding it (without_0 - 10 classes). Both scenarios were validated using four spatial cross-validation folds and accuracy, balanced accuracy and macro F1 scores were compared.
+3. The influence of the number of trees,, tree depth, bootstrap sampling and minimum leaf size on model performance were examined.
+4. HalvingRandomSearchCV was used to test 300 randomly selected parameter combinations per scenario. Compared three predictor sets (mean values, median values or both), tree depth, minimum leaf size, number of features considered at each split, bootstrap sampling and class weighting. Used four predefined spatial validation folds and macro F1 as the optimisation metric. 300 random configurations was chosen based on computation time. The goal was to keep calculations close to 10 minutes or less.
+5.  The five highest-performing configurations per scenario were chosen and increasing numbers of trees was evaluated. Applied early stopping when five consecutive increases failed to improve mean validation macro F1 by more than 0.0025. This was conservative criteria chosen to limit computation time.
+6. The best-performing configuration for each scenario was selected based on mean cross-validation macro F1. The selected models used 200 trees and median predictors (with_0 model) and 800 trees with both mean and median predictors (without_0 model). Mean validation macro F1 scores were 0.369 and 0.427, respectively. Both models were re-trained using complete training datasets.
+7. Both final models were evaluated on the previously excluded spatial hold-out test dataset (316 and 280 observations, respectively). Accuracy, balanced accuracy, macro F1, weighted F1, class-specific precision, recall and F1 scores, and confusion matrices were calculated. The resulting test macro F1 scores were 0.358 (with_0 model) and 0.440 (without_0 model). For each test observation class probabilities and prediction confidence were calculated.
+8. For baseline comparison, random class predictions were calculated for each scenario and their performance were compared  against the Random Forest models. 
+9. Both trained models and their evaluation results were saved using Joblib and Pickle. Exported test observations with actual and predicted habitat classes, class probabilities and prediction confidence to GeoPackage format. Created additional centroid layers indicating whether individual predictions were correct and visualised their spatial distribution.
+
+The model's performance should be treated as an initial baseline, especially for rare habitat classes.
+
+**Appendix 1. Different tests tried, but not used in the analysis**
 
 ***Possible reference data***
 
-Natura habitat inventory was download from here on 4th of november 2026: [https://register.keskkonnaportaal.ee/register](https://register.keskkonnaportaal.ee/register). We filtered the data for dates 01.01.2017 until 04.11.2026 and forest habitats with code values 2180, 9010\*, 9020\*, 9050, 9060, 9070, 9080\*, 9180\*, 91D0\*, 91E0\*, 91F0
+Natura habitat inventory was download from here on 4th of november 2026: [https://register.keskkonnaportaal.ee/register](https://register.keskkonnaportaal.ee/register). We filtered the data for dates 01.01.2017 until 04.11.2026 and forest habitats with code values 2180, 9010*, 9020*, 9050, 9060, 9070, 9080*, 9180*, 91D0*, 91E0*, 91F0
 
-The dataset contained **20,537 habitat polygons** and 21 original attributes. Coordinate system EPSG:3301 was used to allow calculation of polygon areas in hectares. All the fields were kept, but relevant fields renamed if needed. Relevant fields were habitat type, inventory date, representativeness, structural and functional preservation, restorability, conservation status and overall conservation value.
+The dataset contained 20537 habitat polygons and 21 original attributes. Coordinate system EPSG:3301 was used to allow calculation of polygon areas in hectares. All the fields were kept, but relevant fields renamed if needed. Relevant fields were habitat type, inventory date, representativeness, structural and functional preservation, restorability, conservation status and overall conservation value.
 
-Number of missing values were checked, geometries were repaired, unusable geometries were excluded. Overlapping inventories were flagged when their intersection over unioon was at least 0,8.
+Number of missing values were checked, geometries were repaired, unusable geometries were excluded. Overlapping inventories were flagged when their intersection over union was at least 0,8.
 
 Nationwide statistics were calculated to show the number of polygons, total area in hectares for each habitat type and assessment class. Class proportions were calculated by areas within each habitat type and data was summarised per inventory years.
 
-50 x 50 km grid was created and each polygon assigned to one grid cell based on if polygon Center was inside the grid geometry. Polygon counts, inventoried area, habitat-type diversity, available assessment labels, dates and suspected re-inventories or duplicates were summarised per grid cells. Polygons were not split by grid boundaries. Results were exported as CSV tables and geopackages for inspection in QGIS.
+50 x 50 km grids were created and each polygon assigned to one grid cell based on if polygon Center was inside the grid geometry. Polygon counts, inventoried area, habitat-type diversity, available assessment labels, dates and suspected re-inventories or duplicates were summarised per grid cells. Polygons were not split by grid boundaries. Results were exported as CSV tables and geopackages for inspection in QGIS.
 
-*Detailed field mappings, quality-control rules, calculations and output files are documented in the accompanying notebook.*
+Idea was to pilot areas for the model and possible grid IDs to use were:
 
-Grid IDs for Lahemaa G11\_132 (no 9020\*, G12\_132, G11\_131, G12\_131
+Grid IDs for Lahemaa G11_132 (no 9020*, G12_132, G11_131, G12_131
 
-Grid IDs for Soomaa G11\_129
+Grid IDs for Soomaa G11_129
 
-Grid IDs for Karula G12\_128, G13\_128, G12\_127, G13\_127“
+Grid IDs for Karula G12_128, G13_128, G12_127, G13_127.
 
-Combined area of all habitats is around 1067 km2. That is too small of an area to just select pilot areas from few grids. Whole inventory data should be used.
+Combined area of all habitats is around 1067 km2. It was decided that this is too small of an area to just select pilot areas from few grids. Whole inventory data should be used.
 
-So another test was being done
+So another test was being done to test again the possibility of using a pilot area
 
-***Separate Test to Analyse Which Areas Have Enough Reference Data***
+**Separate Test to Analyse Which Areas Have Enough Reference Data**
 
 The aim was to identify suitable pilot areas for modelling Natura 2000 forest habitat types or structural preservation.
 
-Two reference datasets are used: forest monitoring plots (20 m radius) and Natura habitat inventory polygons. Duplicate monitoring locations and invalid records are removed. Each inventory polygon is represented by one point located at least 20 m from its boundary.
+Two reference datasets are used: forest monitoring plots (20 m radius) and Natura habitat inventory polygons. Duplicate monitoring locations and invalid records were removed. Each inventory polygon is represented by one point located at least 20 m from its boundary.
 
-Estonia was divided into overlapping **40 × 40 km candidate areas**, shifted by 10 km. Each area was evaluated using two potential target variables:
+Estonia was divided into overlapping 40 × 40 km candidate areas, shifted by 10 km. Each area was evaluated using two potential target variables:
 
 -   **Habitat type:** Number and distribution of different habitat classes.
 -   **Structural preservation:** Distribution of preservation classes (I, II, III) within individual habitat types.
 
-A class was considered sufficiently represented if it contained at least **30 reference observations distributed across three or more 10 × 10 km blocks**.
+A class was considered sufficiently represented if it contained at least 30 reference observations distributed across three or more 10 × 10 km blocks. NB! AI offered parameter, this could be not enough when considering train/test split that needs to be implemented.
 
-Candidate areas were ranked according to class representation, spatial distribution and monitoring plot availability.
+Candidate areas were ranked according to class representation, spatial distribution.
 
 Finally, class distributions were compared between the best pilot areas and all of Estonia. An illustrative 80% training / 20% testing split was calculated to assess sample sizes.
 
@@ -95,26 +119,26 @@ In the end two possibly suitable areas were recorded
 
 Four possible model versions could be done and they are ordered accordingly based on feasibility and number of available records. Modelling based on smaller areas can use LiDAR metric data (to be confirmed still) :
 
-1.  Whole of Estonia as training and test data. In this case it is not possible to use Lidar data and modelling on Sentinel 2. Possible extra comparison can be done with AlphaEarth
-2.  Modelling old natural forest’s structural condition in study area X590\_Y6570 (north)
-3.  Modelling 6 different habitat types in study area X620\_Y6460 (south)
-4.  Modelling 4 different habitat types in study area X590\_Y6570 (north).
+1.  Whole of Estonia as training and test data. In this case it is not possible to use Lidar data and modelling on Sentinel 2 and 1 is the only option. Possible extra comparison can be done with AlphaEarth embedding layer from Foundation Model.
+2.  Modelling old natural forest’s structural condition in study area X590_Y6570 (north)
+3.  Modelling 6 different habitat types in study area X620_Y6460 (south)
+4.  Modelling 4 different habitat types in study area X590_Y6570 (north).
 
 **Preparation of Natura Forest Habitat Reference Data to Test Possible Folding**
 
-Monitoring and inventory data preparation for later remote-sensing modelling was tested. Records from 20 m radius monitoring plots were cleaned, spatially separated training and evaluation groups are created, and optional additional points can be sampled from inside habitat inventory polygons.
+Monitoring and inventory data preparation for later remote-sensing modelling was tested. Records from 20 m radius monitoring plots were cleaned, spatially separated training and evaluation groups were created, and optional additional points can be sampled from inside habitat inventory polygons.
 
-Records from KESE forest habitat monitoring were selected when a 20 m plot radius is explicitly recorded. As each indicator is stored in a separate CSV row, the indicators belonging to one observation were combined into a single record. Habitat type was taken from the *Elupaigatüüp (LD)* field. Habitat codes and assessment categories were standardised, while the original values were retained just in case. The reversed easting and northing fields in the source file were corrected, and observations with invalid coordinates were separated. Observations were flagged according to whether they fall within 2017–2026. A circular polygon with a 20 m radius was also created around each valid monitoring centre.
+Records from KESE forest habitat monitoring were selected. As each indicator is stored in a separate CSV row, the indicators belonging to one observation were combined into a single record. Habitat type was taken from the "Elupaigatüüp (LD)" field. Habitat codes and assessment categories were standardised, while the original values were retained just in case. The reversed easting and northing fields in the source file were corrected, and observations with invalid coordinates were separated. Observations were flagged according to whether they fall within 2017–2026. A circular polygon with a 20 m radius was also created around each valid monitoring centre.
 
-Natura habitat inventory polygons were loaded if the inventory file is available. Their geometries were transformed to EPSG:3301, invalid geometries were repaired, and unusable polygons were excluded. Relevant field names and assessment codes were standardised while retaining the original values. An inventory assessment describes the entire polygon, rather than a measured condition at one specific point.
+Natura habitat inventory polygons were loaded in. Their geometries were transformed to EPSG:3301, invalid geometries were repaired, and unusable polygons were excluded. Relevant field names and assessment codes were standardised while retaining the original values. An inventory assessment describes the entire polygon, rather than a measured condition at one specific point.
 
 Monitoring plots were grouped into 10 × 10 km spatial blocks. Five folds were created using StratifiedGroupKFold, which kept plots from the same block together and attempted to balance the selected assessment classes. By default, the balance was based on structural preservation. Fold 0 is reserved for final testing, while folds 1–4 are used for training and spatial cross-validation.
 
-Where monitoring plots overlapped inventory polygons, their fold assignments were coordinated. Polygons associated with plots from different blocks or folds, together with the affected monitoring plots, were flagged for possible exclusion. Training observations less than 1 km from final test observations were also flagged for exclusion, but the records are retained just in case. A similar distance buffer can be applied during cross-validation. These steps were created to guarantee that training and testiong would be done with plots not too cxlose to each ohter, because this can cause overfitting in the end
+Polygons associated with plots from different blocks or folds, together with the affected monitoring plots, were flagged for possible exclusion. Training observations less than 1 km from final test observations were also flagged for exclusion, but the records are retained just in case. A similar distance buffer can be applied during cross-validation. These steps were created to guarantee that training and testing would be done with plots not too close to each other, because this can cause overfitting in the end.
 
-Up to six spatially distributed points could be generated within each eligible inventory polygon (number of points can be decided in diferent way if needed). Where possible, points can be placed at least 20 m inside the polygon boundary and at least 60 m apart. Each point inherits the polygon assessment and can be marked as inventory\_weak, because it is not an independent field observation. Each point receives a weight of 1 / number of points in its polygon, so the total weight of one polygon is one, regardless of the number of sampled points. These points are intended as optional additional training data, not as the main accuracy test. This step described in this paragraph was not done at the moment, because it is unclear if extra data is needed and if it is helpful.
+Up to six spatially distributed points could be generated within each eligible inventory polygon (number of points can be decided in diferent way if needed). Where possible, points can be placed at least 20 m inside the polygon boundary and at least 60 m apart. Each point inherits the polygon assessment and can be marked as inventory. Each point receives a weight of 1 / number of points in its polygon, so the total weight of one polygon is one, regardless of the number of sampled points.
 
-GeoPackage files were exported for monitoring centres, 20 m monitoring circles, inventory polygons, optional sample points, and spatial blocks. CSV summaries describe fold assignments, assessment classes, observation years, and quality checks. Remote-sensing predictors were not calculated and models were not trained or evaluated at this stage. The 10 km block size and 1 km buffer were initial choices whose suitability can be decided upon.
+GeoPackage files were exported for monitoring centres, 20 m monitoring circles, inventory polygons, optional sample points, and spatial blocks. CSV summaries describe fold assignments, assessment classes, observation years, and quality checks. Remote-sensing predictors were not calculated and models were not trained or evaluated at this stage. The 10 km block size and 1 km buffer were initial choices whose suitability can be decided upon later on.
 
 monitoring\_centres – Point locations representing the centres of 20 m radius Natura forest habitat monitoring plots. Each point contains the monitoring results, including habitat type and condition assessments.
 
@@ -122,4 +146,13 @@ monitoring\_plots\_20m – Circular polygons with a 20 m radius (approximately 1
 
 spatial\_groups – describe blockids and corresponding fold ids.
 
-These folds were stratified based on structural preservation, so it is clear that other classifications representability is not as balanced across folds. So folding would need to be done again for other features if needed. Also we have probably not enough data without inventories, so inventory data might be needed. Or bigger folds created. It can be seen that there are not many exclusions, but further exploration is needed to be sure that close monitoring plots would not fall into separate folds.
+These folds were stratified based on structural preservation, so it is clear that other classifications representability is not as balanced across folds. So folding would need to be done again for other features if needed. Also we have probably not enough data without inventories, so inventory data might be needed. Or bigger folds created.
+
+**Random Forest habitat type model cross-validation and running the best model (random_forest_model_4.ipynb)**
+
+This part was substituted with cross-validation workflow.
+
+The model predicts monitoring plot habitat_code for the ten forest habitat classes from the mean and median Sentinel index values extracted for each plot. Unlabeled observations and the `0` (“0 elupaigatüüp”) label are excluded. It uses the spatial train/test labels created in step 3 rather than making a new random split. Missing predictor values are median-imputed within a scikit-learn pipeline, so imputation is fitted on training data only. The Random Forest uses balanced class weights to account for uneven class frequencies. Test accuracy, balanced accuracy, macro F1, per-class results, and a confusion matrix are reported. The fitted pipeline and held-out predictions are saved under `working/`.
+
+No whole-raster min-max normalization is applied: the extraction notebook already converts the stored integer index values using the catalog scale factor. The model's performance should be treated as an initial baseline, especially for rare habitat classes.
+

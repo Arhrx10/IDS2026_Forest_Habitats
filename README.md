@@ -4,7 +4,7 @@
 
 ## Motivation and goal
 
-Estonia's Natura 2000 forest monitoring plots need efficient ways to identify habitat types. This project combines field monitoring observations with Sentinel-1/2 summer raster indices to test whether a Random Forest can predict ten forest habitat codes.
+Estonia's Natura 2000 forest monitoring plots need efficient ways to identify habitat types. This project combines field monitoring observations with Sentinel-1/2 summer raster indices to test whether a Random Forest can predict ten forest habitat codes. Current project creates a simple baseline prediction model that evaluates the predictive power of Sentinel 1 and 2 indices in simplified manner.
 
 ## Repository contents
 
@@ -12,13 +12,24 @@ Estonia's Natura 2000 forest monitoring plots need efficient ways to identify ha
 - `data_preparation_1.ipynb` - cleaning and preparing monitoring plots
 - `raster_data_extraction_2.ipynb` - extracting 22 mean/median raster summaries
 - `data_preparation_3.ipynb` - spatial grouping and train/test split
-- `random_forest_model_4.ipynb` - baseline and Random Forest modeling
+- `data_preparation_3b.ipynb` - fold creation and testing
+- `random_forest_model_4_vrs2.ipynb` - baseline and Random Forest modeling with cross-validation workflow
+- `original/` - some of the original spatial data and metadata. Larger datasets were not added to Github
 - `working/` - prepared GeoPackages and model-ready outputs
-- `IDS2026_HW10.ipynb` - CRISP-DM homework answers
+- `final/` - modelling outputs as pkl, joblib and gpkg files
 
 ## Reproduce
 
 1. Use a Python environment with `geopandas`, `rasterio`, `pandas`, `numpy`, `scikit-learn`, and `matplotlib`.
-2. Run `data_preparation_1.ipynb`, `raster_data_extraction_2.ipynb`, and `data_preparation_3.ipynb` in that order.
-3. Run `random_forest_model_4.ipynb` to fit the pipeline and evaluate it on the existing held-out spatial split.
-4. Run the homework notebook with **Kernel > Restart & Run All**.
+2. Run `data_preparation_1.ipynb`, `raster_data_extraction_2.ipynb`, `data_preparation_3.ipynb` and `data_preparation_3b.ipynb` in that order.
+3. Run `random_forest_model_4_vrs2.ipynb` to do hyperparameter testing and make final pipeline for the best model.
+
+## AI disclaimer
+
+ChatGPT and Github Copilot Pro was used in different parts of the project:
+1. To generate ideas and possible parameters for the spatial folding and hyperparameter testing logic.
+2. As a programming aid for more complicated syntax creation and bug fixing.
+3. For creating metadata files for different output layers.
+4. Text editing and translation. 
+
+Project's goal, research steps, methodical choices, chosen datasets, finalised scripts, model training and evaluation are authored and validated by group members. Different outputs of artificial intelligence were not used as unchecked fact source or as an independent source/author. Every part of the code generated with the help of AI were reviewed by team members, code was modified for the purpose of the project and tested for reproducability.

@@ -1,5 +1,6 @@
 # Source and downloaded datasets
 #/data/
+Method_appendixes.md
 original/0 elupaik.doc
 original/0_elupaik.*
 original/epk2T.*
@@ -9,3 +10,7 @@ original/natura_elupaikPolygon.*
 # Generated intermediate datasets and model outputs
 #/working/
 /working/natura_habitatsPolygon_forests.gpkg
+
+
+# Too big for upload
+#/final/final_models.joblib"

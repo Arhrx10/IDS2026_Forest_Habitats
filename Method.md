@@ -101,12 +101,12 @@ Also below predictor importance is expressed as the mean absolute SHAP value, in
 There are different ways to improve this model:
 
 1. More observation data is needed. The whole observation plot dataset used was 1561 observations that are divided between habitats and splitted to 10 or 11 classes.
-2. Instead of vegetation and soil indices direct channel could be used with different timer series logic implemented. Currently we aggregate data when we use seasonal composites and when we use indices instead of direct channels measured by the satellite sensors
+2. Instead of vegetation and soil indices direct channel could be used with different timer series logic implemented. Currently we aggregate data when we use seasonal composites and when we use indices instead of direct channels measured by the satellite sensors.
 3. Vegetation structure were not obtained from LiDAR data or some other vegetation height data. Structure is a very important descriptive attribute of a habitat.
 4. We aggregated satellite product's pixel values per plot as mean or median. This could hide some of the variation when pixel value distribution is looked instead of mean or median statistics.
 5. Currently all pixels were extracted that touch the plot geometry. That means more pixels were extracted. That could prodfuce small errors if these touching pixels are very different.
 6.  Current folding logic seems to overfit on validation data a bit and not enough combinations could be looked at by current hyperparameter search because of the computation time.
-7. Ideally the goal is to predict on all forests instead of held out observation plots.2
+7. Ideally the goal is to predict on all forests instead of held out observation plots.
 
 **References**  
 

@@ -2,9 +2,9 @@
 
 **Input datasets**
 
-detailed_monitoring_plots_2017_2026_est.csv – already filtered dataset queried and exported from this [link](https://kese.envir.ee/parameterValue1?parameter=N100003633&parameter=N100003427&parameter=N100005797&parameter=N100005419&parameter=N100005416&status=VALID&status=VERIFIED&status=EXCEPT&validFrom=Tue%20Jan%2001%202019%2000:00:00%20GMT%200200%20\(Ida-Euroopa%20standardaeg\)&validTo=Wed%20Oct%2014%202026%2000:00:00%20GMT%200300%20\(Ida-Euroopa%20suveaeg\)&program=PR0032) 7723 kb
+detailed_monitoring_plots_2017_2026_est.csv – already filtered dataset queried and exported from this [link](https://kese.envir.ee/parameterValue1?parameter=N100003633&parameter=N100003427&parameter=N100005797&parameter=N100005419&parameter=N100005416&status=VALID&status=VERIFIED&status=EXCEPT&validFrom=Tue%20Jan%2001%202019%2000:00:00%20GMT%200200%20\(Ida-Euroopa%20standardaeg\)&validTo=Wed%20Oct%2014%202026%2000:00:00%20GMT%200300%20\(Ida-Euroopa%20suveaeg\)&program=PR0032) 7723 kb (Keskkonnaagentuur, 2026).
 
-10 Sentinel-2 indices (NDVI, EVI, LAI, SAVI, FVC, GNDVI, NDWI, BSI, NDMI and alpha diversity) and one Sentinel-1 index (RVI) for spring, summer and autumn extracted from public catalogue https://metadata.geokuup.ee/stac/web/browse/catalog/estonia
+10 Sentinel-2 indices (NDVI, EVI, LAI, SAVI, FVC, GNDVI, NDWI, BSI, NDMI and alpha diversity) and one Sentinel-1 index (RVI) for spring, summer and autumn extracted from public catalogue https://metadata.geokuup.ee/stac/web/browse/catalog/estonia (Landscape Geoinformatics Lab, University of Tartu, n.d.).
 
 **1\. Data preparation (data_preparation_1.ipynb)**
 
@@ -72,4 +72,60 @@ The script developed, optimised and evaluated Random Forest classification model
 11. Predictor importance was examined using approximate SHAP values calculated for the independent test observations. Mean absolute SHAP values were calculated separately for each predictor and habitat class and averaged across habitat classes to assess overall predictor importance. Visualised the 20 most important predictors for each scenario. Summer LAI, EVI, SAVI and RVI were among the most important predictors in the with_0 model, while summer SAVI, EVI and RVI were among the most important predictors in the without_0 model.
 
 Limitations: The models' performance should be treated as an initial baseline, especially for rare habitat classes. The relatively small number of observations limits the reliability of class-specific performance estimates. High training macro F1 scores compared to validation scores indicate potential overfitting. Hyperparameter optimisation was limited by computation time.
+
+**Conclusions**
+
+Two different tested scenarios showed that including 0-habitats lower the model performance metrics ( F1=0.391 vs F1=0.478). Including 0-habitats in forest habitat modelling would be useful addition, because these forests habitats should be differentiated as well from Natura forest habitats.
+
+In general wooded dunes (2180), western taiga / old natural forests (9010*), old broad-leaved forests (9020*), forests of slopes, screes and ravines (9180*) and bog woodland (91D0*) were predicted more accurately (F1>0.5 in one of the tested scenarios). These forests are a bit more distinctive because of their vegetation, vegetation sparsity or relief, but it can be seenm how using 0-habitats lowers the prediction in a big way. That could be either because 0-habitats are similar to actual habitats.
+
+| Code | Habitat type (shortened) | Total samples | Test samples | Precision (with 0) | Recall (with 0) | F1 (with 0) | Precision (without 0) | Recall (without 0) | F1 (without 0) |
+|------|--------------|--------------:|-------------:|-------------------:|----------------:|------------:|----------------------:|-------------------:|---------------:|
+| 0 | No habitat type | 168 | 35 | 0.444 | 0.114 | 0.182 | – | – | – |
+| 2180 | Wooded dunes | 98 | 21 | 0.519 | 0.667 | 0.583 | 0.600 | 0.571 | 0.585 |
+| 9010* | Western taiga / old natural forests | 302 | 60 | 0.538 | 0.467 | 0.500 | 0.500 | 0.583 | 0.538 |
+| 9020* | Old broad-leaved forests | 103 | 19 | 0.343 | 0.632 | 0.444 | 0.500 | 0.579 | 0.537 |
+| 9050 | Herb-rich spruce forests | 132 | 24 | 0.250 | 0.250 | 0.250 | 0.333 | 0.292 | 0.311 |
+| 9060 | Coniferous forests on eskers | 118 | 21 | 0.227 | 0.238 | 0.233 | 0.417 | 0.238 | 0.303 |
+| 9080 | Deciduous swamp forests | 178 | 38 | 0.281 | 0.237 | 0.257 | 0.417 | 0.395 | 0.405 |
+| 9180* | Forests of slopes, screes and ravines | 83 | 13 | 0.474 | 0.692 | 0.562 | 0.643 | 0.692 | 0.667 |
+| 91D0* | Bog woodland | 152 | 26 | 0.548 | 0.654 | 0.596 | 0.640 | 0.615 | 0.627 |
+| 91E0* | Alluvial forests | 113 | 26 | 0.385 | 0.385 | 0.385 | 0.476 | 0.385 | 0.426 |
+| 91F0 | Riparian mixed hardwood forests | 114 | 23 | 0.276 | 0.348 | 0.308 | 0.333 | 0.435 | 0.377 |
+
+Also below predictor importance is expressed as the mean absolute SHAP value, indicating the average magnitude of each predictor's contribution to model predictions. Below is the predictor importance for the model, where 0-habitats were excluded. It can be seen that most important predictors are SAVI, EVI, RVI and LAI summer indicators, both mean and median statistics. SAVI is better for measuring sparser vegetation (Huete, 1988 as cited in Geokuup, n.d.), EVI helps to detect higher biomass better than NDVI (Huete et al., 1997), LAI shows leaf area (Boegh et al., 2002, as cited in Geokuup, n.d.) and RVI is a Sentinel-1 indicator that is sensitive to vegetation height (Nasirzadehdizaji et al., 2019)
+
+
+![SHAP predictor importance excluding the non-habitat class](final/shap_predictor_importance_without_non_habitat_class.png)
+
+There are different ways to improve this model:
+
+1. More observation data is needed. The whole observation plot dataset used was 1561 observations that are divided between habitats and splitted to 10 or 11 classes.
+2. Instead of vegetation and soil indices direct channel could be used with different timer series logic implemented. Currently we aggregate data when we use seasonal composites and when we use indices instead of direct channels measured by the satellite sensors
+3. Vegetation structure were not obtained from LiDAR data or some other vegetation height data. Structure is a very important descriptive attribute of a habitat.
+4. We aggregated satellite product's pixel values per plot as mean or median. This could hide some of the variation when pixel value distribution is looked instead of mean or median statistics.
+5. Currently all pixels were extracted that touch the plot geometry. That means more pixels were extracted. That could prodfuce small errors if these touching pixels are very different.
+6.  Current folding logic seems to overfit on validation data a bit and not enough combinations could be looked at by current hyperparameter search because of the computation time.
+7. Ideally the goal is to predict on all forests instead of held out observation plots.2
+
+**References**  
+
+Boegh, E., Soegaard, H., Broge, N., Hasager, C. B., Jensen, N. O., Schelde, K., & Thomsen, A. (2002). Airborne multispectral data for quantifying leaf area index, nitrogen concentration, and photosynthetic efficiency in agriculture. Remote sensing of Environment, 81(2-3), 179-193. DOI: https://doi.org/10.1016/S0034-4257(01)00342-X 
+
+Huete, A. R., Liu, H. Q., Batchily, K. V., & Van Leeuwen, W. J. D. A. (1997). A comparison of vegetation indices over a global set of TM images for EOS-MODIS. Remote sensing of environment, 59(3), 440-451. DOI:https://doi.org/10.1016/S0034-4257(96)00112-5
+
+Huete, A. R. (1988). A soil-adjusted vegetation index (SAVI). Remote sensing of environment, 25(3), 295-309. DOI: https://doi.org/10.1016/0034-4257(88)90106-X
+
+Keskkonnaagentuur. (2026). Keskkonnaseire infosüsteemi andmestikud [Environmental monitoring information system datasets; Data set]. Keskkonnaportaal. Retrieved November 6, 2026, from https://keskkonnaportaal.ee/et/avaandmed/keskkonnaseire-infosusteemi-andmestikud. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Landscape Geoinformatics Lab, University of Tartu. (n.d.). Estonian environmental datacube: Sentinel-1 and Sentinel-2 
+seasonal composites [Data sets]. Geokuup. Retrieved December 4, 2026, from [Data catalogue](https://metadata.geokuup.ee/stac/web/browse/catalog/estonia). Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Landscape Geoinformatics Lab, University of Tartu. (n.d.-a). Leaf area index (LAI) [Metadata record]. Geokuup.
+https://metadata.geokuup.ee/geonetwork/srv/est/catalog.search#/metadata/1448f5de-234f-496d-99ef-41a3fae62243
+
+Landscape Geoinformatics Lab, University of Tartu. (n.d.-b). Soil-adjusted vegetation index (SAVI) [Metadata record]. Geokuup.
+https://metadata.geokuup.ee/geonetwork/srv/eng/catalog.search#/metadata/74287295-1133-4038-9fb7-dffe23c70f4b
+
+Nasirzadehdizaji, R., Balik Sanli, F., Abdikan, S., Cakir, Z., Sekertekin, A., & Ustuner, M. (2019). Sensitivity analysis of multi-temporal Sentinel-1 SAR parameters to crop height and canopy coverage. Applied Sciences, 9(4), 655. DOI: https://doi.org/10.3390/app9040655
 

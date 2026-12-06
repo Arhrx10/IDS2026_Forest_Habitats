@@ -73,7 +73,7 @@ The script developed, optimised and evaluated Random Forest classification model
 
 Limitations: The models' performance should be treated as an initial baseline, especially for rare habitat classes. The relatively small number of observations limits the reliability of class-specific performance estimates. High training macro F1 scores compared to validation scores indicate potential overfitting. Hyperparameter optimisation was limited by computation time.
 
-**Conclusions**
+**Results and discussion**
 
 Two different tested scenarios showed that including 0-habitats lower the model performance metrics ( F1=0.391 vs F1=0.478). Including 0-habitats in forest habitat modelling would be useful addition, because these forests habitats should be differentiated as well from Natura forest habitats.
 

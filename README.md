@@ -14,6 +14,7 @@ Estonia's Natura 2000 forest monitoring plots need efficient ways to identify ha
 - `data_preparation_3.ipynb` - spatial grouping and train/test split
 - `data_preparation_3b.ipynb` - fold creation and testing
 - `random_forest_model_4_vrs2.ipynb` - baseline and Random Forest modeling with cross-validation workflow
+- `graph_creation_5.ipynb` - creating graphs for the poster
 - `original/` - some of the original spatial data and metadata. Larger datasets were not added to Github
 - `working/` - prepared GeoPackages and model-ready outputs
 - `final/` - modelling outputs as pkl, joblib and gpkg files
